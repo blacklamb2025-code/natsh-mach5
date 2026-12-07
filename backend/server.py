@@ -19,6 +19,7 @@ from fastapi import FastAPI, APIRouter, HTTPException, Depends, Request, Respons
 from fastapi.responses import JSONResponse
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
+from pymongo.errors import PyMongoError
 from pydantic import BaseModel, Field, EmailStr, field_validator
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
@@ -28,11 +29,20 @@ import uuid
 import seed_data
 
 # ---------- Config ----------
-mongo_url = os.environ['MONGO_URL']
-client = AsyncIOMotorClient(mongo_url)
-db = client[os.environ['DB_NAME']]
+REQUIRED_ENV_VARS = ("MONGO_URL", "DB_NAME", "JWT_SECRET")
+missing_env_vars = [name for name in REQUIRED_ENV_VARS if not os.environ.get(name, "").strip()]
+if missing_env_vars:
+    raise RuntimeError(
+        "Faltan variables de entorno requeridas: "
+        + ", ".join(missing_env_vars)
+        + ". Configuralas en backend/.env o en el panel de Render."
+    )
 
-JWT_SECRET = os.environ['JWT_SECRET']          # solo desde el entorno, jamas hardcodeado
+mongo_url = os.environ["MONGO_URL"].strip()
+client = AsyncIOMotorClient(mongo_url, serverSelectionTimeoutMS=5000)
+db = client[os.environ["DB_NAME"].strip()]
+
+JWT_SECRET = os.environ["JWT_SECRET"].strip()  # solo desde el entorno, jamas hardcodeado
 JWT_ALGORITHM = "HS256"                          # algoritmo fijo, validado explicitamente
 ACCESS_TOKEN_MINUTES = int(os.environ.get('ACCESS_TOKEN_MINUTES', '30'))
 REFRESH_TOKEN_DAYS = int(os.environ.get('REFRESH_TOKEN_DAYS', '7'))
@@ -342,6 +352,16 @@ async def refresh(request: Request, response: Response):
 @api_router.get("/")
 async def root():
     return {"message": "AUTOMOTOS L.P. API", "status": "ok"}
+
+
+@api_router.get("/health")
+async def health():
+    try:
+        await db.command("ping")
+    except PyMongoError as exc:
+        logger.warning("Health check de MongoDB fallo: %s", type(exc).__name__)
+        raise HTTPException(status_code=503, detail="Base de datos no disponible") from exc
+    return {"status": "ok", "database": "ok"}
 
 
 @api_router.get("/businesses")

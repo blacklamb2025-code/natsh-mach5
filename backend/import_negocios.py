@@ -95,25 +95,44 @@ def main():
     from dotenv import load_dotenv
     from pathlib import Path
     from pymongo import MongoClient
+    from pymongo.errors import PyMongoError
     load_dotenv(Path(__file__).parent / ".env")
-    db = MongoClient(os.environ["MONGO_URL"])[os.environ["DB_NAME"]]
+    required = ("MONGO_URL", "DB_NAME")
+    missing = [name for name in required if not os.environ.get(name, "").strip()]
+    if missing:
+        sys.exit(
+            "Faltan variables de entorno requeridas: "
+            + ", ".join(missing)
+            + ". Configuralas en backend/.env."
+        )
 
     estado = "approved" if args.aprobar else "pending"
     ahora = datetime.now(timezone.utc).isoformat()
     nuevos, repetidos = 0, 0
     vistos = set()
-    for negocio in validos:
-        clave = (negocio["name"].lower(), negocio["whatsapp"])
-        if clave in vistos or db.businesses.find_one({"name": negocio["name"], "whatsapp": negocio["whatsapp"]}):
-            repetidos += 1
-            continue
-        vistos.add(clave)
-        negocio.update({
-            "id": str(uuid.uuid4()), "highlighted": False, "rating": 0.0, "reviewsCount": 0,
-            "photos": [], "status": estado, "createdAt": ahora,
-        })
-        db.businesses.insert_one(negocio)
-        nuevos += 1
+    try:
+        with MongoClient(
+            os.environ["MONGO_URL"].strip(), serverSelectionTimeoutMS=5000
+        ) as client:
+            client.admin.command("ping")
+            db = client[os.environ["DB_NAME"].strip()]
+            for negocio in validos:
+                clave = (negocio["name"].lower(), negocio["whatsapp"])
+                if clave in vistos or db.businesses.find_one({"name": negocio["name"], "whatsapp": negocio["whatsapp"]}):
+                    repetidos += 1
+                    continue
+                vistos.add(clave)
+                negocio.update({
+                    "id": str(uuid.uuid4()), "highlighted": False, "rating": 0.0, "reviewsCount": 0,
+                    "photos": [], "status": estado, "createdAt": ahora,
+                })
+                db.businesses.insert_one(negocio)
+                nuevos += 1
+    except PyMongoError:
+        sys.exit(
+            "No se pudo conectar o guardar en MongoDB. Revisa MONGO_URL, DB_NAME "
+            "y el acceso de red de MongoDB Atlas; puede que algunas filas ya se hayan guardado."
+        )
     print(f"Guardados: {nuevos} ({'publicados' if args.aprobar else 'pendientes'}) | Repetidos omitidos: {repetidos}")
 
 
