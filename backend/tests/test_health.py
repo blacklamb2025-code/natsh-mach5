@@ -4,6 +4,7 @@ import os
 
 import pytest
 from fastapi import HTTPException
+from pydantic import ValidationError
 
 
 def load_server():
@@ -41,3 +42,25 @@ def test_health_returns_503_when_database_is_unavailable(monkeypatch):
 
     assert error.value.status_code == 503
     assert error.value.detail == "Base de datos no disponible"
+
+
+def test_osm_import_item_requires_source_metadata():
+    item = server.ImportItem.model_validate({
+        "osmId": "node/123",
+        "name": "Taller de prueba",
+        "category": "mecanica",
+        "vehicles": ["auto"],
+        "zone": "La Plata",
+        "lat": -34.9,
+        "lng": -57.9,
+        "fuente_url": "https://www.openstreetmap.org/node/123",
+        "fecha_fuente": "2026-12-09",
+        "estado": "pendiente_verificacion",
+    })
+
+    assert item.fuente_url == "https://www.openstreetmap.org/node/123"
+    assert item.fecha_fuente.isoformat() == "2026-12-09"
+    assert item.estado == "pendiente_verificacion"
+
+    with pytest.raises(ValidationError):
+        server.ImportItem.model_validate({"osmId": "node/123", "name": "Taller de prueba"})

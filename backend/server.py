@@ -9,7 +9,7 @@ import logging
 import re
 import unicodedata
 import secrets as _secrets
-from datetime import datetime, timezone, timedelta
+from datetime import date, datetime, timezone, timedelta
 from typing import List, Optional
 
 import jwt
@@ -539,6 +539,9 @@ class ImportItem(BaseModel):
     phone: str = Field(default="", max_length=40)
     lat: float
     lng: float
+    fuente_url: str = Field(min_length=1, max_length=500)
+    fecha_fuente: date
+    estado: str = Field(pattern="^(pendiente_verificacion|verificado|no_verificado)$")
 
     @field_validator("vehicles")
     @classmethod
@@ -567,7 +570,9 @@ async def import_osm(batch: ImportBatch, _: dict = Depends(get_current_admin)):
             "lat": it.lat, "lng": it.lng,
             "description": "", "services": [], "highlighted": False, "rating": 0.0,
             "reviewsCount": 0, "photos": [], "status": "approved", "source": "osm",
-            "osmId": it.osmId, "createdAt": now_iso(),
+            "osmId": it.osmId, "fuente_url": it.fuente_url,
+            "fecha_fuente": it.fecha_fuente.isoformat(), "estado": it.estado,
+            "createdAt": now_iso(),
         })
         nuevos += 1
     return {"ok": True, "nuevos": nuevos, "repetidos": repetidos}
