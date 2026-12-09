@@ -19,11 +19,20 @@ Configura estas variables en **Render > Environment**:
 | `ENV` | `production` |
 | `CORS_ORIGINS` | Origen exacto del frontend, sin `/` al final |
 
-Opcionales: `ACCESS_TOKEN_MINUTES` (30) y `REFRESH_TOKEN_DAYS` (7).
-La app usa cookies seguras `SameSite=Lax`; para que el login funcione, el frontend
-y la API deben compartir el mismo sitio (por ejemplo, `automotoslaplata.com` y
-`api.automotoslaplata.com`). No uses el dominio `onrender.com` para la API si el
-frontend está en otro sitio, porque el navegador bloquearía esas cookies.
+Opcionales: `ACCESS_TOKEN_MINUTES` (30), `REFRESH_TOKEN_DAYS` (7) y
+`SEED_CLEANUP` (por defecto `0`; no se borran negocios de ejemplo al arrancar).
+Configura `SEED_CLEANUP=1` solo si querés ejecutar explícitamente esa limpieza
+única por nombre.
+
+La app usa cookies de autenticación `Secure; SameSite=None` para permitir que el
+frontend y la API estén en sitios distintos. El frontend debe enviar solicitudes
+con credenciales y `CORS_ORIGINS` debe contener su origen exacto. Algunos
+navegadores pueden restringir cookies de terceros; un dominio propio compartido
+entre frontend y API es más confiable.
+
+`seed_admin()` crea el usuario si no existe. Si `ADMIN_PASSWORD` cambia respecto
+de la contraseña guardada, actualiza el hash del admin en el siguiente arranque;
+mantén esa variable estable salvo que quieras rotar la contraseña.
 
 En Atlas crea un usuario de base de datos con acceso solo a `DB_NAME` y habilita
 el acceso de red necesario para Render. No publiques credenciales en el código:

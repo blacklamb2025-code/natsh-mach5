@@ -663,6 +663,9 @@ async def seed_admin():
 
 async def remove_demo_businesses():
     """Borra una sola vez los negocios de ejemplo (por nombre exacto) para que la guia sea honesta."""
+    if os.environ.get("SEED_CLEANUP", "").strip() != "1":
+        logger.info("Limpieza de negocios de ejemplo desactivada")
+        return
     if await db.meta.find_one({"key": "demo_businesses_removed"}):
         return
     names = [b["name"] for b in seed_data.SEED_BUSINESSES]

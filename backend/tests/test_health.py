@@ -44,6 +44,44 @@ def test_health_returns_503_when_database_is_unavailable(monkeypatch):
     assert error.value.detail == "Base de datos no disponible"
 
 
+def test_startup_does_not_delete_demo_businesses_by_default(monkeypatch):
+    monkeypatch.delenv("SEED_CLEANUP", raising=False)
+
+    class Collection:
+        def __init__(self):
+            self.deleted = []
+
+        async def create_index(self, *_args, **_kwargs):
+            pass
+
+        async def find_one(self, *_args, **_kwargs):
+            raise AssertionError("cleanup must not query MongoDB when disabled")
+
+        async def delete_many(self, query):
+            self.deleted.append(query)
+
+    class Database:
+        def __init__(self):
+            self.users = Collection()
+            self.login_attempts = Collection()
+            self.meta = Collection()
+            self.businesses = Collection()
+
+    database = Database()
+    monkeypatch.setattr(server, "db", database)
+
+    async def skip_seed(*_args, **_kwargs):
+        pass
+
+    monkeypatch.setattr(server, "seed_collection", skip_seed)
+    monkeypatch.setattr(server, "seed_admin", skip_seed)
+
+    asyncio.run(server.startup())
+
+    assert database.businesses.deleted == []
+    assert database.meta.deleted == []
+
+
 def test_osm_import_item_requires_source_metadata():
     item = server.ImportItem.model_validate({
         "osmId": "node/123",
