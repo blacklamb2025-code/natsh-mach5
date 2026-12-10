@@ -160,12 +160,9 @@ function osmToItems(geo) {
     const osmKey = String(f.id || p["@id"] || `${g.coordinates[1]},${g.coordinates[0]}`);
     if (vistos.has(osmKey)) continue;
     vistos.add(osmKey);
-    const osmUrl = /^(node|way|relation)\/\d+$/.test(osmKey)
-      ? `https://www.openstreetmap.org/${osmKey}`
-      : `https://www.openstreetmap.org/?mlat=${g.coordinates[1]}&mlon=${g.coordinates[0]}#map=18/${g.coordinates[1]}/${g.coordinates[0]}`;
     const street = [p["addr:street"], p["addr:housenumber"]].filter(Boolean).join(" ");
     out.push({
-      osmId: osmKey,
+      osmId: String(f.id || p["@id"] || `${g.coordinates[1]},${g.coordinates[0]}`),
       name: p.name.slice(0, 120),
       category: m.category,
       vehicles: m.vehicles,
@@ -174,9 +171,6 @@ function osmToItems(geo) {
       phone: (p.phone || p["contact:phone"] || p["contact:whatsapp"] || "").slice(0, 40),
       lat: g.coordinates[1],
       lng: g.coordinates[0],
-      fuente_url: osmUrl,
-      fecha_fuente: new Date().toISOString().slice(0, 10),
-      estado: "pendiente_verificacion",
     });
   }
   return out;

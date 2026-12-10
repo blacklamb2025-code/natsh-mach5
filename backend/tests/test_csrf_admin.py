@@ -1,23 +1,14 @@
 """CSRF header defense tests for admin write endpoints (iteration 2)."""
 import os
-from pathlib import Path
 import pytest
 import requests
 from dotenv import load_dotenv
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-load_dotenv(REPO_ROOT / "backend" / ".env")
-load_dotenv(REPO_ROOT / "frontend" / ".env")
-BASE_URL = os.environ.get("REACT_APP_BACKEND_URL")
-ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL")
-ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD")
-if not BASE_URL or not ADMIN_EMAIL or not ADMIN_PASSWORD:
-    pytest.skip(
-        "Las pruebas CSRF requieren REACT_APP_BACKEND_URL, ADMIN_EMAIL y ADMIN_PASSWORD.",
-        allow_module_level=True,
-    )
-BASE_URL = BASE_URL.rstrip("/")
+load_dotenv("/app/frontend/.env")
+BASE_URL = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
 API = f"{BASE_URL}/api"
+ADMIN_EMAIL = "admin@automotoslp.com"
+ADMIN_PASSWORD = "AutoMotosLP.2026!"
 
 XRW = {"X-Requested-With": "XMLHttpRequest"}
 
