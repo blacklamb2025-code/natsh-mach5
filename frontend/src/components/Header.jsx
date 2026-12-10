@@ -20,7 +20,7 @@ export function Header() {
   };
   return (
     <header className="sticky top-0 z-40 h-12 bg-[#0B0C10]/90 backdrop-blur-md border-b border-[#1F2330]">
-      <div className="max-w-6xl mx-auto px-4 h-full flex items-center gap-3">
+      <div className="max-w-6xl mx-auto px-4 h-full min-w-0 flex items-center gap-3">
         <button onClick={goHome} data-testid="header-logo" className="shrink-0 flex items-center gap-2">
           <span className="inline-flex items-center">
             <LogoCompact />
@@ -29,7 +29,7 @@ export function Header() {
             {SCREEN_LABEL[current.screen] || "HOME"}
           </span>
         </button>
-        <form onSubmit={submitSearch} className="flex-1 relative max-w-xl">
+        <form onSubmit={submitSearch} className="flex-1 min-w-0 relative max-w-xl">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/40" />
           <input
             data-testid="header-search-input"
@@ -55,11 +55,12 @@ export function Header() {
           <Code2 size={16} /> <span className="hidden lg:inline">Crear mi sitio</span>
         </button>
         <button
+          aria-label="Suma tu taller"
           data-testid="header-suma-taller-btn"
           onClick={() => openModal("sumaTaller")}
           className="inline-flex items-center gap-1.5 text-sm font-bold bg-[#FFD60A] text-[#0B0C10] rounded-full px-3 py-1.5 hover:brightness-95 transition"
         >
-          <PlusCircle size={16} /> <span className="text-xs sm:text-sm whitespace-nowrap">Suma tu taller</span>
+          <PlusCircle size={16} /> <span className="hidden sm:inline text-xs sm:text-sm whitespace-nowrap">Suma tu taller</span>
         </button>
       </div>
     </header>

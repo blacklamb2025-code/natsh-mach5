@@ -20,6 +20,8 @@ export function Mach5Bar() {
     >
       <button
         data-testid={collapsed ? "mach5-expand" : "mach5-collapse"}
+        aria-expanded={!collapsed}
+        aria-controls="mach5-controls"
         onClick={() => setCollapsed(!collapsed)}
         className="w-full flex items-center justify-between px-4 pt-2.5 pb-1.5"
       >
@@ -33,7 +35,7 @@ export function Mach5Bar() {
         </span>
       </button>
       {!collapsed && (
-        <div className="grid grid-cols-5 gap-1 px-3 pb-3">
+        <div id="mach5-controls" className="grid grid-cols-5 gap-1 px-3 pb-3">
           {BUTTONS.map(({ key, label, short, color, Icon, testid, modal, props }) => (
             <button
               key={key}

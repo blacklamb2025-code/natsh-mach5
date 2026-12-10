@@ -8,9 +8,9 @@ from pydantic import ValidationError
 
 
 def load_server():
-    os.environ.setdefault("MONGO_URL", "mongodb://127.0.0.1:27017")
-    os.environ.setdefault("DB_NAME", "test_database")
-    os.environ.setdefault("JWT_SECRET", "test-only-not-for-deployment")
+    os.environ["MONGO_URL"] = os.environ.get("MONGO_URL") or "mongodb://127.0.0.1:27017"
+    os.environ["DB_NAME"] = os.environ.get("DB_NAME") or "test_database"
+    os.environ["JWT_SECRET"] = os.environ.get("JWT_SECRET") or "test-only-not-for-deployment"
     return importlib.import_module("server")
 
 
