@@ -41,6 +41,41 @@ function SumaBanner() {
   );
 }
 
+function DirectoryNotice() {
+  return (
+    <aside
+      className="max-w-6xl mx-auto px-4 py-4"
+      aria-label="Aviso informativo"
+      data-testid="directory-notice"
+    >
+      <p className="border-y border-[#FFD60A]/40 py-3 text-sm leading-relaxed text-white/75">
+        <strong className="font-cond uppercase tracking-wide text-[#FFD60A]">Guía informativa.</strong>{" "}
+        Los datos de radares, cámaras, desvíos y sitios son comunitarios y orientativos.
+        Verificá siempre la información oficial.
+      </p>
+    </aside>
+  );
+}
+
+function SponsorBand() {
+  return (
+    <section
+      className="max-w-6xl mx-auto px-4 pt-10"
+      aria-label="Espacio para patrocinadores"
+      data-testid="sponsor-band"
+    >
+      <div className="min-h-20 border-y border-dashed border-white/25 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-4 py-4">
+        <span className="font-cond font-800 uppercase tracking-widest text-white/65 text-sm">
+          Espacio para patrocinadores
+        </span>
+        <span className="font-tech text-xs text-white/50">
+          Todavía no hay marcas patrocinadoras.
+        </span>
+      </div>
+    </section>
+  );
+}
+
 function TramitesSection() {
   const { push } = useApp();
   return (
@@ -90,10 +125,12 @@ function Screen() {
       return (
         <>
           <Hero />
+          <DirectoryNotice />
           <VehicleSelect />
           <SumaBanner />
           <TramitesSection />
           <AgendaFierro />
+          <SponsorBand />
         </>
       );
   }

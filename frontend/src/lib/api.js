@@ -14,8 +14,6 @@ export const HERO_PHOTOS = [
   { url: "https://images.unsplash.com/photo-1591259966748-4e4b9916858f?w=900&q=80", label: "Moto" },
 ];
 
-export const LARGADA_IMG = "https://static.prod-images.emergentagent.com/jobs/0a725c86-10ad-458e-ad21-c60db9da26f2/images/9e4256b538677e9225dcc8c38d7aa50e688ef7b4e89ab8cdd70cfce637d99b53.jpeg";
-
 export const waLink = (phone, text) => {
   const t = text ? `?text=${encodeURIComponent(text)}` : "";
   return `https://wa.me/${phone}${t}`;
