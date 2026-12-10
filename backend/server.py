@@ -9,7 +9,7 @@ import logging
 import re
 import unicodedata
 import secrets as _secrets
-from datetime import datetime, timezone, timedelta
+from datetime import date, datetime, timezone, timedelta
 from typing import List, Optional
 
 import jwt
@@ -19,6 +19,7 @@ from fastapi import FastAPI, APIRouter, HTTPException, Depends, Request, Respons
 from fastapi.responses import JSONResponse
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
+from pymongo.errors import PyMongoError
 from pydantic import BaseModel, Field, EmailStr, field_validator
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
@@ -28,11 +29,20 @@ import uuid
 import seed_data
 
 # ---------- Config ----------
-mongo_url = os.environ['MONGO_URL']
-client = AsyncIOMotorClient(mongo_url)
-db = client[os.environ['DB_NAME']]
+REQUIRED_ENV_VARS = ("MONGO_URL", "DB_NAME", "JWT_SECRET")
+missing_env_vars = [name for name in REQUIRED_ENV_VARS if not os.environ.get(name, "").strip()]
+if missing_env_vars:
+    raise RuntimeError(
+        "Faltan variables de entorno requeridas: "
+        + ", ".join(missing_env_vars)
+        + ". Configuralas en backend/.env o en el panel de Render."
+    )
 
-JWT_SECRET = os.environ['JWT_SECRET']          # solo desde el entorno, jamas hardcodeado
+mongo_url = os.environ["MONGO_URL"].strip()
+client = AsyncIOMotorClient(mongo_url, serverSelectionTimeoutMS=5000)
+db = client[os.environ["DB_NAME"].strip()]
+
+JWT_SECRET = os.environ["JWT_SECRET"].strip()  # solo desde el entorno, jamas hardcodeado
 JWT_ALGORITHM = "HS256"                          # algoritmo fijo, validado explicitamente
 ACCESS_TOKEN_MINUTES = int(os.environ.get('ACCESS_TOKEN_MINUTES', '30'))
 REFRESH_TOKEN_DAYS = int(os.environ.get('REFRESH_TOKEN_DAYS', '7'))
@@ -344,6 +354,16 @@ async def root():
     return {"message": "AUTOMOTOS L.P. API", "status": "ok"}
 
 
+@api_router.get("/health")
+async def health():
+    try:
+        await db.command("ping")
+    except PyMongoError as exc:
+        logger.warning("Health check de MongoDB fallo: %s", type(exc).__name__)
+        raise HTTPException(status_code=503, detail="Base de datos no disponible") from exc
+    return {"status": "ok", "database": "ok"}
+
+
 @api_router.get("/businesses")
 async def get_businesses(
     vehicle: Optional[str] = None,
@@ -519,6 +539,9 @@ class ImportItem(BaseModel):
     phone: str = Field(default="", max_length=40)
     lat: float
     lng: float
+    fuente_url: str = Field(min_length=1, max_length=500)
+    fecha_fuente: date
+    estado: str = Field(pattern="^(pendiente_verificacion|verificado|no_verificado)$")
 
     @field_validator("vehicles")
     @classmethod
@@ -547,7 +570,9 @@ async def import_osm(batch: ImportBatch, _: dict = Depends(get_current_admin)):
             "lat": it.lat, "lng": it.lng,
             "description": "", "services": [], "highlighted": False, "rating": 0.0,
             "reviewsCount": 0, "photos": [], "status": "approved", "source": "osm",
-            "osmId": it.osmId, "createdAt": now_iso(),
+            "osmId": it.osmId, "fuente_url": it.fuente_url,
+            "fecha_fuente": it.fecha_fuente.isoformat(), "estado": it.estado,
+            "createdAt": now_iso(),
         })
         nuevos += 1
     return {"ok": True, "nuevos": nuevos, "repetidos": repetidos}
@@ -638,6 +663,9 @@ async def seed_admin():
 
 async def remove_demo_businesses():
     """Borra una sola vez los negocios de ejemplo (por nombre exacto) para que la guia sea honesta."""
+    if os.environ.get("SEED_CLEANUP", "").strip() != "1":
+        logger.info("Limpieza de negocios de ejemplo desactivada")
+        return
     if await db.meta.find_one({"key": "demo_businesses_removed"}):
         return
     names = [b["name"] for b in seed_data.SEED_BUSINESSES]

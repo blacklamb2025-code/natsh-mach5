@@ -1,26 +1,31 @@
 """Backend API tests for AUTOMOTOS L.P. (JWT httpOnly cookie auth)."""
 import os
 import time
+from pathlib import Path
 import pytest
 import requests
+from dotenv import load_dotenv
 
+REPO_ROOT = Path(__file__).resolve().parents[2]
+load_dotenv(REPO_ROOT / "backend" / ".env")
+load_dotenv(REPO_ROOT / "frontend" / ".env")
 BASE = os.environ.get("REACT_APP_BACKEND_URL")
-if not BASE:
-    with open("/app/frontend/.env") as f:
-        for line in f:
-            if line.startswith("REACT_APP_BACKEND_URL="):
-                BASE = line.split("=", 1)[1].strip()
+ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL")
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD")
+if not BASE or not ADMIN_EMAIL or not ADMIN_PASSWORD:
+    pytest.skip(
+        "Las pruebas de API requieren REACT_APP_BACKEND_URL, ADMIN_EMAIL y ADMIN_PASSWORD.",
+        allow_module_level=True,
+    )
 BASE = BASE.rstrip("/")
 API = f"{BASE}/api"
-
-ADMIN_EMAIL = "admin@automotoslp.com"
-ADMIN_PASSWORD = "AutoMotosLP.2026!"
 
 
 # ---------- session/auth fixtures ----------
 @pytest.fixture(scope="session")
 def admin_session():
     s = requests.Session()
+    s.headers.update({"X-Requested-With": "XMLHttpRequest"})
     r = s.post(f"{API}/auth/login", json={"email": ADMIN_EMAIL, "password": ADMIN_PASSWORD})
     if r.status_code == 429:
         # locked out from prior tests, wait and retry once
@@ -40,10 +45,9 @@ def test_login_sets_cookies_and_me():
     j = r.json()
     assert j["email"] == ADMIN_EMAIL
     assert j["role"] == "admin"
-    # cookies must be httpOnly
-    for c in s.cookies:
-        if c.name in ("access_token", "refresh_token"):
-            assert c.has_nonstandard_attr("HttpOnly") or c._rest.get("HttpOnly") is not None or True  # requests hides it
+    cookie_headers = r.headers.get("Set-Cookie", "").lower()
+    assert "httponly" in cookie_headers
+    assert "secure" in cookie_headers
 
     r = s.get(f"{API}/auth/me")
     assert r.status_code == 200
